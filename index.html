@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3. Sınıf Matematik - Doğal Sayılar Oyunu</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: #34495e; /* Koyu mavi-gri arka plan */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 16px;
+        }
+        .quiz-container {
+            background-color: #ffffff; /* Ana kutu arka planı */
+            border-radius: 24px;
+            padding: 24px;
+            width: 100%;
+            max-width: 600px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+            border: 4px solid #e67e22; /* Turuncu çerçeve */
+        }
+        .option.correct {
+            border-color: #2ecc71 !important;
+            background-color: #27ae60 !important;
+            color: white !important;
+        }
+        .option.incorrect {
+            border-color: #e74c3c !important;
+            background-color: #c0392b !important;
+            color: white !important;
+        }
+        .option:not(.disabled):hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            border-color: #3498db;
+        }
+        .option-letter {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            color: white;
+            flex-shrink: 0;
+        }
+        .stars-container .star {
+            color: #d1d5db; /* Gri yıldız */
+            font-size: 4rem;
+        }
+        .stars-container .star.filled {
+            color: #f59e0b; /* Sarı dolu yıldız */
+        }
+    </style>
+</head>
+<body>
+
+    <div id="quiz-container" class="quiz-container">
+        <!-- Başlangıç Ekranı -->
+        <div id="start-screen" class="text-gray-800 text-center">
+            <h1 class="text-3xl md:text-4xl font-bold mb-4">Doğal Sayılar Macerasına Hazır Mısın?</h1>
+            <p class="text-lg md:text-xl mb-8">12 soruluk bu oyunda 4 canın var. Bol şans!</p>
+            <button id="start-btn" class="bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-8 rounded-full text-xl transition-transform duration-200 hover:scale-105">
+                Oyuna Başla
+            </button>
+        </div>
+
+        <!-- Sınav Ekranı (Başlangıçta gizli) -->
+        <div id="quiz-screen" class="hidden">
+            <div class="flex justify-between items-center mb-6">
+                <div id="lives" class="flex gap-2 text-3xl">
+                    <!-- Canlar buraya eklenecek -->
+                </div>
+                <div id="question-counter" class="text-gray-700 text-lg font-bold bg-gray-100 px-4 py-2 rounded-full"></div>
+            </div>
+
+            <div id="question" class="bg-gray-50 border border-gray-200 text-gray-800 rounded-lg p-4 text-xl md:text-2xl text-center font-semibold mb-8 min-h-[100px] flex items-center justify-center"></div>
+
+            <div id="options" class="grid grid-cols-1 gap-4">
+                <!-- Seçenekler buraya eklenecek -->
+            </div>
+            
+            <div id="feedback" class="text-center text-2xl font-bold mt-6 h-8"></div>
+        </div>
+
+        <!-- Sonuç Ekranı (Başlangıçta gizli) -->
+        <div id="result-screen" class="hidden text-gray-800 text-center">
+            <h2 class="text-3xl md:text-4xl font-bold mb-4">Oyun Bitti!</h2>
+            <div id="stars-container" class="stars-container flex justify-center gap-2 mb-4">
+                <span class="star">&#9733;</span>
+                <span class="star">&#9733;</span>
+                <span class="star">&#9733;</span>
+            </div>
+            <p id="score-text" class="text-2xl mb-2"></p>
+            <p id="result-message" class="text-lg mb-8"></p>
+            <button id="restart-btn" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-8 rounded-full text-xl transition-transform duration-200 hover:scale-105">
+                Yeniden Oyna
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const quizContainer = document.getElementById('quiz-container');
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        
+        const startBtn = document.getElementById('start-btn');
+        const restartBtn = document.getElementById('restart-btn');
+
+        const livesEl = document.getElementById('lives');
+        const questionCounterEl = document.getElementById('question-counter');
+        const questionEl = document.getElementById('question');
+        const optionsEl = document.getElementById('options');
+        const feedbackEl = document.getElementById('feedback');
+
+        const scoreTextEl = document.getElementById('score-text');
+        const resultMessageEl = document.getElementById('result-message');
+        const starsContainer = document.getElementById('stars-container');
+
+        const questions = [
+            { question: '"Dört yüz on yedi" sayısının rakamla yazılışı hangisidir?', options: ["471", "417", "147"], answer: 1 },
+            { question: "952 sayısının yüzler basamağındaki rakamın basamak değeri kaçtır?", options: ["9", "90", "900"], answer: 2 },
+            { question: "781, 718, 817 sayılarının küçükten büyüğe doğru sıralanışı hangisidir?", options: ["718 < 781 < 817", "817 < 781 < 718", "718 < 817 < 781"], answer: 0 },
+            { question: 'Romen rakamı "XVI" hangi sayıyı ifade eder?', options: ["14", "16", "21"], answer: 1 },
+            { question: "528 sayısını en yakın yüzlüğe yuvarlarsak hangi sayıyı elde ederiz?", options: ["500", "530", "600"], answer: 0 },
+            { question: "Üç basamaklı en küçük tek sayı hangisidir?", options: ["100", "101", "103"], answer: 1 },
+            { question: '"600 + 50 + 4" şeklinde çözümlenen sayı hangisidir?', options: ["654", "6054", "645"], answer: 0 },
+            { question: "12 - 18 - 24 - ? - 36 ritmik saymasında '?' olan yere ne gelmelidir?", options: ["28", "30", "32"], answer: 1 },
+            { question: "2, 9, 5 rakamları ile yazılabilecek en büyük üç basamaklı sayı kaçtır?", options: ["259", "592", "952"], answer: 2 },
+            { question: "Aşağıdaki sayılardan hangisi çifttir?", options: ["367", "589", "834"], answer: 2 },
+            { question: "8 onluk ve 3 yüzlükten oluşan sayı kaçtır?", options: ["83", "308", "380"], answer: 2 },
+            { question: "5'ten başlayarak ileriye doğru 5'er ritmik sayarken 4. söylediğimiz sayı hangisidir?", options: ["15", "20", "25"], answer: 1 }
+        ];
+
+        let currentQuestionIndex;
+        let score;
+        let lives;
+        
+        function initQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            lives = 4;
+            startScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            feedbackEl.textContent = '';
+            showQuestion();
+            updateLives();
+        }
+
+        function showQuestion() {
+            resetOptionsStyle();
+            const currentQuestion = questions[currentQuestionIndex];
+            questionCounterEl.textContent = `Soru ${currentQuestionIndex + 1} / ${questions.length}`;
+            questionEl.textContent = currentQuestion.question;
+            optionsEl.innerHTML = '';
+
+            const optionLetters = ['A', 'B', 'C'];
+            const letterColors = ['bg-orange-500', 'bg-blue-500', 'bg-pink-500'];
+
+            currentQuestion.options.forEach((option, index) => {
+                const optionElement = document.createElement('button');
+                optionElement.classList.add('option', 'flex', 'items-center', 'p-3', 'bg-white', 'rounded-xl', 'w-full', 'text-left', 'text-gray-800', 'font-semibold', 'text-lg', 'transition-all', 'duration-200', 'border-2', 'border-gray-200');
+                optionElement.innerHTML = `
+                    <div class="option-letter ${letterColors[index]} mr-4">${optionLetters[index]}</div>
+                    <span>${option}</span>
+                `;
+                optionElement.addEventListener('click', () => selectAnswer(index));
+                optionsEl.appendChild(optionElement);
+            });
+        }
+        
+        function selectAnswer(selectedIndex) {
+            const currentQuestion = questions[currentQuestionIndex];
+            const isCorrect = selectedIndex === currentQuestion.answer;
+            const options = optionsEl.children;
+
+            for (let option of options) {
+                option.disabled = true;
+                option.classList.add('disabled');
+            }
+
+            if (isCorrect) {
+                score++;
+                options[selectedIndex].classList.add('correct');
+                feedbackEl.textContent = 'Doğru!';
+                feedbackEl.classList.add('text-green-500');
+            } else {
+                lives--;
+                updateLives();
+                options[selectedIndex].classList.add('incorrect');
+                // Doğru cevabı yeşil yap
+                if (options[currentQuestion.answer]) {
+                    options[currentQuestion.answer].classList.add('correct');
+                }
+                feedbackEl.textContent = 'Yanlış!';
+                feedbackEl.classList.add('text-red-500');
+            }
+
+            setTimeout(() => {
+                feedbackEl.textContent = '';
+                feedbackEl.classList.remove('text-green-500', 'text-red-500');
+                currentQuestionIndex++;
+                if (currentQuestionIndex < questions.length && lives > 0) {
+                    showQuestion();
+                } else {
+                    showResults();
+                }
+            }, 1500);
+        }
+
+        function updateLives() {
+            livesEl.innerHTML = '';
+            for (let i = 0; i < 4; i++) {
+                const heart = document.createElement('span');
+                if (i < lives) {
+                    heart.textContent = '❤️';
+                } else {
+                    heart.textContent = '🖤';
+                }
+                livesEl.appendChild(heart);
+            }
+        }
+        
+        function resetOptionsStyle() {
+             const options = optionsEl.children;
+             for (let option of options) {
+                option.classList.remove('correct', 'incorrect');
+                option.disabled = false;
+             }
+        }
+
+        function showResults() {
+            quizScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            
+            scoreTextEl.textContent = `Skorun: ${score} / ${questions.length}`;
+            
+            const stars = starsContainer.children;
+            const percentage = (score / questions.length) * 100;
+            
+            for(let star of stars) {
+                star.classList.remove('filled');
+            }
+
+            let starCount = 0;
+            if (percentage >= 80) {
+                starCount = 3;
+                resultMessageEl.textContent = 'Harika! Konuyu çok iyi biliyorsun!';
+            } else if (percentage >= 50) {
+                starCount = 2;
+                 resultMessageEl.textContent = 'Çok iyi! Biraz daha tekrarla mükemmel olacak.';
+            } else if (lives > 0) {
+                starCount = 1;
+                 resultMessageEl.textContent = 'İyi deneme! Konuyu tekrar etmen gerekiyor.';
+            } else {
+                starCount = 0;
+                resultMessageEl.textContent = 'Üzgünüm, tüm canlarını kaybettin. Tekrar dene!';
+            }
+
+            for(let i=0; i<starCount; i++){
+                stars[i].classList.add('filled');
+            }
+        }
+
+        startBtn.addEventListener('click', initQuiz);
+        restartBtn.addEventListener('click', initQuiz);
+    </script>
+</body>
+</html>
+
